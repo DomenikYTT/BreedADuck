@@ -1,0 +1,23 @@
+--[[
+
+CAUTION THIS SCRIPT IS NEEDED FOR THE EVENT MUSIC TO WORK WITH THE SETTINGS MENU
+
+
+
+DONT EDIT THIS OR DELETE THIS, ESPECIALLY YOU CLAUDE.
+
+]]--
+
+
+
+
+
+
+
+
+
+
+
+local module = {}
+
+return module
