@@ -264,7 +264,9 @@ end
 
 local musicLevel = 0.25
 local eventLevel = 0.275 -- Event-Musik hat einen eigenen Regler (Einstellungen: "Event-Musik")
+local adminAbuseLevel = 0.3 -- Admin Abuse Music/Sounds
 local eventMusic: Sound? = nil
+local abuseMusic: Sound? = nil
 local musicDucked = false
 local trackIndex = 1
 
@@ -272,17 +274,21 @@ local trackIndex = 1
 local function musicTarget(): number
 	if eventMusic then
 		return 0
+	elseif abuseMusic then
+		return 0
 	end
 	return musicDucked and musicLevel * 0.2 or musicLevel
 end
 
-function Sfx.setVolumes(musicVolume: number, effectsVolume: number, eventVolume: number?)
+function Sfx.setVolumes(musicVolume: number, effectsVolume: number, eventVolume: number?, abuseVolume: number?)
 	musicLevel = 0.5 * musicVolume
 	if type(eventVolume) == "number" then
 		eventLevel = 0.55 * math.clamp(eventVolume, 0, 1)
 	end
 	if eventMusic then
 		eventMusic.Volume = musicDucked and eventLevel * 0.2 or eventLevel
+	elseif abuseMusic then
+		abuseMusic.Volume = musicDucked and adminAbuseLevel * 0.2 or adminAbuseLevel
 	end
 	music.Volume = musicTarget()
 	group.Volume = effectsVolume

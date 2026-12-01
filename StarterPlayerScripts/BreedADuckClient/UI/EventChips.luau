@@ -31,7 +31,13 @@ local CHIP_POSITION = UDim2.new(0, 14, 1, -14)
 local CHIP_SIZE = 54
 
 -- Icons der normalen Events
-local EVENT_ICONS = {starfall = "⭐", goldrush = "💰", luckymoon = "🌙", turbohatch = "🥚", candy = "🍬"}
+local EVENT_ICONS = {
+	starfall = "⭐", 
+	goldrush = "💰", 
+	luckymoon = "🌙",
+	turbohatch = "🥚",
+	candy = "🍬"
+}
 
 local TIP_WIDTH = 250
 local PANEL = Color3.fromRGB(26, 28, 42)

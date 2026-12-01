@@ -123,6 +123,7 @@ function DataService.newData(): any
 			music = 0.5,
 			sfx = 0.8,
 			event_music = 0.5,
+			admin_abuse = 0.5,
 			hatchCam = true,
 			particles = true,
 			shadows = true,
