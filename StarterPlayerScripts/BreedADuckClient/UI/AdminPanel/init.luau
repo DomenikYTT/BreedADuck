@@ -31,6 +31,10 @@ local ShopKit = require(script.Parent.ShopKit)
 local TitlePanel = require(script.Parent.TitlePanel)
 local EventChips = require(script.Parent.EventChips)
 
+
+
+local DuckSettingsPopup = require(script:WaitForChild("DuckSettingsPopup"))
+
 local AdminPanel = {}
 
 local Theme = Kit.Theme
@@ -758,52 +762,23 @@ local function buildItems(content: Frame): ScrollingFrame
 		Size = UDim2.new(1, 0, 0, 24), TextTruncate = Enum.TextTruncate.AtEnd, Parent = preview,
 	})
 	local duckRarity = Kit.title({Text = "", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 149), Size = UDim2.new(1, 0, 0, 18), Parent = preview})
-	local toggles = Kit.frame({Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 34), Parent = preview})
-	Kit.list(toggles, true, 6)
-	local shiny = pill(toggles, "Shiny", Color.Pink, UDim2.fromOffset(72, 34), false)
-	local perfect = pill(toggles, "Perfekt", Color.Orange, UDim2.fromOffset(80, 34), false)
-	local show = pill(toggles, "Show", Color.Indigo, UDim2.fromOffset(72, 34), true)
-
-	-- Mutationen: mehrere gleichzeitig waehlbar (jede nur einmal), die Multiplikatoren stapeln sich
-	local chosenMutations: {[string]: boolean} = {}
-	local function chosenList(): {string}
-		local list = {}
-		for id, on in pairs(chosenMutations) do
-			if on then
-				table.insert(list, id)
-			end
-		end
-		return MutationData.normalize(list)
-	end
-	local mutationRow = Kit.frame({Position = UDim2.fromOffset(0, 212), Size = UDim2.new(1, 0, 0, 34), Parent = preview})
-	do
-		local layout = Instance.new("UIListLayout")
-		layout.FillDirection = Enum.FillDirection.Horizontal
-		layout.Padding = UDim.new(0, 6)
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.VerticalAlignment = Enum.VerticalAlignment.Center
-		layout.Parent = mutationRow
-	end
+	
 	local paintDucksRef: (() -> ())? = nil
-	for _, mutation in ipairs(MutationData.List) do
-		local id = mutation.id
-		local spec = EventChips.mutationSpec(id, nil)
-		spec.name = "GiveMutation_" .. id
-		spec.badge = false
-		spec.size = 34
-		spec.active = false
-		local tile
-		spec.onClick = function()
-			chosenMutations[id] = not chosenMutations[id]
-			tile.setActive(chosenMutations[id] == true)
+	-- Duck Settings Popup
+	local duckSettings = DuckSettingsPopup.create(
+		content,
+		duckCard,
+		preview,
+		function()
 			if paintDucksRef then
 				paintDucksRef()
 			end
 		end
-		spec.noTooltip = true -- im Panel keine Tooltips
-		tile = EventChips.makeTile(mutationRow, spec)
+	)
+
+	local function chosenList(): {string}
+		return duckSettings.getMutations()
 	end
-	local cutscene = pill(mutationRow, "Cutscene", Color.Purple, UDim2.fromOffset(84, 34), false)
 
 	local function paintDucks()
 		for id, chip in pairs(chips) do
@@ -840,6 +815,10 @@ local function buildItems(content: Frame): ScrollingFrame
 			Kit.interactive(button, 1.04)
 			button.Activated:Connect(function()
 				selectedDuck = duckId
+
+				-- Alle Extras beim Wechsel auf die konfigurierten Defaults setzen
+				duckSettings.reset()
+
 				paintDucks()
 			end)
 			chips[duckId] = {button = button, label = label, color = rarity.color, dark = rarity.dark}
@@ -851,11 +830,19 @@ local function buildItems(content: Frame): ScrollingFrame
 		Name = "GiveDuck", Text = "Ente geben", Color = GOLD, TextSize = 19, Size = UDim2.new(1, 0, 0, 50),
 		Position = UDim2.fromOffset(0, 254), Parent = preview,
 		OnClick = function()
-			local withShow = show.get()
+			local settings = duckSettings.get()
+			local withShow = settings.show
+
 			act("duck", {
-				target = targetArg(), duck = selectedDuck, shiny = shiny.get(), perfect = perfect.get(), show = withShow,
-				mutations = chosenList(), cutscene = cutscene.get(),
+				target = targetArg(),
+				duck = selectedDuck,
+				shiny = settings.shiny,
+				perfect = settings.perfect,
+				show = settings.show,
+				mutations = settings.mutations,
+				cutscene = settings.cutscene,
 			}, {sound = false})
+
 			if withShow and (state.target == "me" or isGroup()) then
 				Panels.close()
 			end
