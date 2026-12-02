@@ -1,7 +1,7 @@
 
 -- DuckSettingsPopup.luau
 -- Duck-Einstellungen fuer das Admin-Panel.
--- Das Popup wird rechts neben dem Admin-Panel eingeblendet.
+-- Das Popup wird mittig ueber dem Admin-Panel angezeigt.
 
 local TweenService = game:GetService("TweenService")
 
@@ -65,7 +65,7 @@ function DuckSettingsPopup.create(content, duckCard, preview, onChanged)
 	local mutationTiles = {}
 
 	local popupOpen = false
-	local popupPosition = UDim2.fromOffset(0, 0)
+	local popupPosition = UDim2.fromScale(0.5, 0.5)
 
 	local function changed()
 		if onChanged then
@@ -102,7 +102,7 @@ function DuckSettingsPopup.create(content, duckCard, preview, onChanged)
 	Kit.interactive(settingsButton, 1.04)
 
 	-- -----------------------------------------------------
-	-- Popup
+	-- Popup: Immer mittig im Admin-Panel
 	-- -----------------------------------------------------
 
 	local popup = Kit.new("Frame", {
@@ -110,8 +110,9 @@ function DuckSettingsPopup.create(content, duckCard, preview, onChanged)
 		BackgroundColor3 = COLORS.panel,
 		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = UDim2.fromOffset(POPUP_WIDTH, POPUP_HEIGHT),
-		Position = UDim2.fromOffset(0, 0),
+		Position = popupPosition,
 		Visible = false,
 		ZIndex = 30,
 		Parent = content,
@@ -126,24 +127,14 @@ function DuckSettingsPopup.create(content, duckCard, preview, onChanged)
 	})
 
 	local function updatePopupPosition()
-		local contentPosition = content.AbsolutePosition
-		local duckPosition = duckCard.AbsolutePosition
-		local duckSize = duckCard.AbsoluteSize
-
-		local x = duckPosition.X + duckSize.X + 12 - contentPosition.X
-		local y = duckPosition.Y + 42 - contentPosition.Y
-
-		popupPosition = UDim2.fromOffset(x, y)
+		popupPosition = UDim2.fromScale(0.5, 0.5)
 
 		if not popupOpen then
 			popup.Position = popupPosition + UDim2.fromOffset(-24, 0)
 		end
 	end
 
-	duckCard:GetPropertyChangedSignal("AbsolutePosition"):Connect(updatePopupPosition)
-	duckCard:GetPropertyChangedSignal("AbsoluteSize"):Connect(updatePopupPosition)
-	content:GetPropertyChangedSignal("AbsolutePosition"):Connect(updatePopupPosition)
-
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(updatePopupPosition)
 	updatePopupPosition()
 
 	-- -----------------------------------------------------
