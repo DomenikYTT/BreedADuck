@@ -6,8 +6,8 @@
 --
 -- Eine Ente speichert ihre Mutationen als duck.m = {"charged", "frozen"} (siehe Shared.MutationData).
 -- Mutation Events laufen parallel: Admin-Panel kann beliebig viele gleichzeitig starten. Dazu gibt es
--- alle MutationData.AUTO_INTERVAL Sekunden ein automatisches Event (nicht-exklusive Mutationen), das
--- auf allen Servern gleichzeitig startet (die Uhrzeit bestimmt Zeitpunkt und Art, keine Nachricht noetig).
+-- alle MutationData.AUTO_INTERVAL Sekunden ein automatisches Event (nicht-exklusive Mutationen). Das gilt
+-- nur fuer den jeweiligen Server (eigener Zeitplan); der Timer laeuft nur, solange Spieler da sind.
 -- Waehrend ein Event laeuft, wuerfelt jeder Spieler alle `tick` Sekunden mit `chance`, ob eine
 -- zufaellige Ente (auf dem Hof, ohne diese Mutation) mutiert. Dabei kommt beim Besitzer die Cutscene.
 local Players = game:GetService("Players")
@@ -26,8 +26,6 @@ local rng = Random.new()
 
 -- active[mutationId] = {ends = Serverzeit, nextTick = Serverzeit, source = "auto" | "admin", duration = s}
 local active: {[string]: any} = {}
--- Zeitfenster (Slots) des automatischen Zyklus, die auf diesem Server schon gestartet wurden
-local startedSlots: {[number]: boolean} = {}
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -233,25 +231,46 @@ local function tickEvent(id: string, event: any)
 	end
 end
 
+-- Automatisches Event: gilt nur fuer DIESEN Server (jeder Server hat seinen eigenen Zeitplan).
+-- Der Timer laeuft nur, solange Spieler auf dem Server sind; ist niemand da, wird er neu gestartet,
+-- damit nach einer leeren Phase nicht sofort ein Event startet.
+local nextAutoAt: number? = nil
+local lastAutoId: string? = nil
+
+local function scheduleAuto()
+	nextAutoAt = now() + MutationData.AUTO_INTERVAL * rng:NextNumber(0.85, 1.15)
+end
+
 local function autoCycle()
-	local interval = MutationData.AUTO_INTERVAL
-	local clock = os.time() -- Wanduhr: auf allen Servern gleich
-	local slot = clock // interval
-	if startedSlots[slot] then
+	local time = now()
+	if #Players:GetPlayers() == 0 then
+		nextAutoAt = nil
+		return
+	end
+	if not nextAutoAt then
+		scheduleAuto()
+		return
+	end
+	if time < nextAutoAt then
 		return
 	end
 	local naturals = MutationData.NaturalIds
 	if #naturals == 0 then
+		scheduleAuto()
 		return
 	end
-	-- Welche Mutation in diesem Zeitfenster dran ist, bestimmt allein die Slot-Nummer
-	local id = naturals[Random.new(slot):NextInteger(1, #naturals)]
-	local duration = (MutationData.get(id) :: any).event.duration
-	local elapsed = clock - slot * interval
-	startedSlots[slot] = true
-	if elapsed < duration then
-		MutationService.startEvent(id, {duration = duration - elapsed, source = "auto"})
+	-- zufaellige Mutation, nach Moeglichkeit nicht zweimal dieselbe hintereinander
+	local pool = {}
+	for _, id in ipairs(naturals) do
+		if id ~= lastAutoId or #naturals == 1 then
+			table.insert(pool, id)
+		end
 	end
+	local id = pool[rng:NextInteger(1, #pool)]
+	lastAutoId = id
+	MutationService.startEvent(id, {source = "auto"})
+	-- naechstes automatisches Event: Intervall ab Start des laufenden
+	scheduleAuto()
 end
 
 -- Globale Nachricht (von AdminService.applyGlobal): action = "mutationEvent"

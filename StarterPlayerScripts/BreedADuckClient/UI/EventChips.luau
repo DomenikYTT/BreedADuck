@@ -31,13 +31,7 @@ local CHIP_POSITION = UDim2.new(0, 14, 1, -14)
 local CHIP_SIZE = 54
 
 -- Icons der normalen Events
-local EVENT_ICONS = {
-	starfall = "⭐", 
-	goldrush = "💰", 
-	luckymoon = "🌙",
-	turbohatch = "🥚",
-	candy = "🍬"
-}
+local EVENT_ICONS = {starfall = "⭐", goldrush = "💰", luckymoon = "🌙", turbohatch = "🥚", candy = "🍬"}
 
 local TIP_WIDTH = 250
 local PANEL = Color3.fromRGB(26, 28, 42)
@@ -272,7 +266,9 @@ function EventChips.makeTile(parent: Instance, spec: any): any
 
 	button.MouseEnter:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.12), {Scale = 1.08}):Play()
-		showTooltip(button, spec)
+		if not spec.noTooltip then
+			showTooltip(button, spec)
+		end
 	end)
 	button.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.12), {Scale = 1}):Play()
@@ -280,7 +276,7 @@ function EventChips.makeTile(parent: Instance, spec: any): any
 	end)
 	button.Activated:Connect(function()
 		-- Am Handy gibt es kein Hover: Antippen zeigt den Tooltip kurz
-		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		if not spec.noTooltip and UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
 			showTooltip(button, spec)
 			task.delay(3, function()
 				hideTooltip(button)

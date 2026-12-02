@@ -800,6 +800,7 @@ local function buildItems(content: Frame): ScrollingFrame
 				paintDucksRef()
 			end
 		end
+		spec.noTooltip = true -- im Panel keine Tooltips
 		tile = EventChips.makeTile(mutationRow, spec)
 	end
 	local cutscene = pill(mutationRow, "Cutscene", Color.Purple, UDim2.fromOffset(84, 34), false)
@@ -1130,6 +1131,49 @@ local function buildAbuse(content: Frame): ScrollingFrame
 		return row
 	end
 
+	-- Farbiger Knopf (wie die anderen Admin-Knoepfe): "Emoji Name" in der Farbe des Events, ohne Tooltip.
+	-- Laufende Events sind heller und mit ▶ markiert, dahinter steht die Restzeit.
+	local colorButtonCount = 0
+	local function colorButton(parent: Instance, spec: any): any
+		colorButtonCount += 1
+		local active, badge = false, ""
+		local api
+		local function paint()
+			local base = tostring(spec.text())
+			local text = (active and "▶ " or "") .. base .. (badge ~= "" and ("  " .. badge) or "")
+			api.setText(text)
+			api.Instance.Size = UDim2.fromOffset(math.clamp(36 + (utf8.len(text) or #text) * 10, 120, 340), 44)
+			api.setColor(active and Theme.lighten(spec.color, 0.14) or spec.color)
+		end
+		api = Kit.button({
+			Name = spec.name, Text = "", TextSize = 18, Color = spec.color, Size = UDim2.fromOffset(120, 44),
+			LayoutOrder = spec.order or 0, Parent = parent,
+			OnClick = function()
+				if spec.onClick then
+					spec.onClick()
+				end
+			end,
+		})
+		Panels.registerLanguageRefresh("AdminEventButton" .. colorButtonCount, paint)
+		paint()
+		return {
+			button = api.Instance,
+			setActive = function(on: boolean)
+				if on ~= active then
+					active = on
+					paint()
+				end
+			end,
+			setBadge = function(text: string?)
+				local new = text or ""
+				if new ~= badge then
+					badge = new
+					paint()
+				end
+			end,
+		}
+	end
+
 	local eventRow = tileRow(events, 46)
 	local eventTiles: {[string]: any} = {}
 	for order, event in ipairs(EventData.List) do
@@ -1145,9 +1189,9 @@ local function buildAbuse(content: Frame): ScrollingFrame
 			call(isGlobal() and "globalEvent" or "event", {id = event.id})
 			task.delay(0.3, refreshInfo)
 		end
-		eventTiles[event.id] = EventChips.makeButton(eventRow, spec)
+		eventTiles[event.id] = colorButton(eventRow, spec)
 	end
-	EventChips.makeButton(eventRow, {
+	colorButton(eventRow, {
 		name = "EventStop", icon = "⏹", color = Color.Red, order = 99, active = false,
 		text = function() return "⏹ " .. MutationData.t("event.stop.name") end,
 		title = function() return MutationData.t("event.stop.name") end,
@@ -1206,9 +1250,9 @@ local function buildAbuse(content: Frame): ScrollingFrame
 			local on = mutationEnds(id) ~= nil
 			call(isGlobal() and "globalMutationEvent" or "mutationEvent", {id = id, mode = on and "stop" or "start"})
 		end
-		mutTiles[id] = EventChips.makeButton(mutRow, spec)
+		mutTiles[id] = colorButton(mutRow, spec)
 	end
-	EventChips.makeButton(mutRow, {
+	colorButton(mutRow, {
 		name = "MEventStopAll", icon = "⏹", color = Color.Red, order = 99, active = false,
 		text = function() return "⏹ " .. MutationData.t("mut.stopAll") end,
 		title = function() return MutationData.t("mut.stopAll") end,
