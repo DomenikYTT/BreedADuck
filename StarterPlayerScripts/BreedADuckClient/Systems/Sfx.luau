@@ -287,8 +287,6 @@ function Sfx.setVolumes(musicVolume: number, effectsVolume: number, eventVolume:
 	end
 	if eventMusic then
 		eventMusic.Volume = musicDucked and eventLevel * 0.2 or eventLevel
-	elseif abuseMusic then
-		abuseMusic.Volume = musicDucked and adminAbuseLevel * 0.2 or adminAbuseLevel
 	end
 	music.Volume = musicTarget()
 	group.Volume = effectsVolume
